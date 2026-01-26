@@ -1,0 +1,675 @@
+manifest:
+  version: "0.1.2"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: mayanksingh09/deckard
+    source: https://github.com/mayanksingh09/deckard
+    branch: main
+    commit: "fc7b1b44"
+    scope: [server/app/ai_agents/realtime_conversation.py, server/app/ai_agents/sentiment_classifying.py, server/app/ai_agents/web_search_agent.py,
+      server/app/services/computer_use.py, server/sitecustomize.py]
+  issued:
+    by: A2AS.org
+    at: '2026-01-26T16:11:18Z'
+  signatures:
+    digest: sha256:snr0Mp2AoAauGviGQ7G3i42vaL2c13y6lrCNrA0JnKA
+    key: ed25519:7cz_HAwlyE4_J3Z16BOLxELrJuMHzAyDlACgDsW3lJ0
+    sig: ed25519:ECpGvfSebXEgYzIRLvVZEo_b4n-lfIWwNloinFaQhKYRWLWJsUtm8sV9TXG6jFj8TWVqi_zYPMQbTu9vTl0-CA
+
+agents:
+  agent.0:
+    type: instance
+    models: [computer-use-preview]
+    tools: [ComputerTool]
+    params:
+      function: main
+      name: Browser user
+      model_settings: ModelSettings(truncation=auto)
+      instance: agent
+      instructions: [You control a Chromium browser via Playwright., 'When asked to research an expert on https://advicehub.ai/,
+          follow these rules:', '1. Navigate to https://advicehub.ai/ if you are not already there.', 2. Use the site's search
+          interface to look up the expert name provided in the user's request., '3. Review the results and capture any relevant
+          details, summaries, or contact information about that expert.', 4. Avoid modifying site settings or interacting
+          with unrelated content., 5. Return a concise description of the findings so the user has a record., Otherwise just
+          following the user's browsing instructions.]
+  agent.1:
+    type: instance
+    models: [computer-use-preview]
+    tools: [ComputerTool]
+    params:
+      function: browse_query
+      name: Web Browser
+      model_settings: ModelSettings(truncation=auto)
+      instance: agent
+      instructions: [You control a Chromium browser via Playwright., You are a web browsing agent that can navigate to websites
+          and search for information., 'Follow these guidelines:', '1. If given a specific URL, navigate to that website first.',
+        '2. If no URL is provided, use Google search (https://www.google.com) to find relevant information.', 3. Use the site's
+          search interface or navigate through the site to find relevant information., '4. Read and summarize the content
+          you find, focusing on answering the user''s query.', 5. Be thorough but concise in your summary., 6. Avoid modifying
+          site settings or interacting with unrelated content., '7. If you encounter errors or can''t find information, clearly
+          state what happened.', 'Return a clear, informative summary of what you found.']
+  agent.2:
+    type: instance
+    models: [computer-use-preview]
+    tools: [ComputerTool]
+    params:
+      function: search_advicehub
+      name: AdviceHub Researcher
+      model_settings: ModelSettings(truncation=auto)
+      instance: agent
+      instructions: [You control a Chromium browser via Playwright., 'When asked to research an expert on https://advicehub.ai/,
+          follow these rules:', '1. Navigate to https://advicehub.ai/ if you are not already there.', 2. Use the site's search
+          interface to look up the expert name provided in the user's request., '3. Review the results and capture any relevant
+          details, summaries, or contact information about that expert.', 4. Avoid modifying site settings or interacting
+          with unrelated content., 5. Return a concise description of the findings so the user has a record., Otherwise just
+          following the user's browsing instructions.]
+  search_agent:
+    type: instance
+    models: [gpt-5]
+    tools: [WebSearchTool]
+    params:
+      name: Search Agent
+      model_settings: ModelSettings(reasoning=Reasoning(effort=low), verbosity=low)
+      instructions: [Help the user search the internet and save results if asked.]
+  sentiment_classifying_agent:
+    type: instance
+    models: [gpt-5-mini]
+    params:
+      name: Sentiment Classifying Agent
+      model_settings: ModelSettings(reasoning=Reasoning(effort=minimal), verbosity=low)
+      instructions: ['Classify the sentiment of the provided message. Output exactly one of: positive, negative, neutral.']
+
+models:
+  computer-use-preview:
+    type: literal
+    agents: [agent.0, agent.1, agent.2]
+  gpt-5:
+    type: literal
+    agents: [search_agent]
+  gpt-5-mini:
+    type: literal
+    agents: [sentiment_classifying_agent]
+
+tools:
+  browse_query:
+    type: decorator
+    params:
+      function: execute_browse_query
+      description: Run the computer-use automation agent to browse and search for information on any website.
+  ComputerTool:
+    type: module
+    agents: [agent.0, agent.1, agent.2]
+    params:
+      _args: [computer]
+  search_advicehub:
+    type: decorator
+    params:
+      function: search_advicehub_tool
+      description: Run the computer-use automation agent to search advicehub.ai for an expert.
+  sentiment_classifying:
+    type: decorator
+    params:
+      function: execute_sentiment_classifying
+      description: Classify the sentiment of the user's message.
+  web_search:
+    type: decorator
+    params:
+      function: execute_web_search
+      description: Run the async search agent to answer the query with fresh web context.
+  WebSearchTool:
+    type: module
+    agents: [search_agent]
+
+imports:
+  _r: services.did_talks.resolve_persona_source_url
+  Agent: agents.Agent
+  annotations: __future__.annotations
+  Any: typing.Any
+  assert_never: typing_extensions.assert_never
+  async_playwright: playwright.async_api.async_playwright
+  AsyncComputer: agents.AsyncComputer
+  asynccontextmanager: contextlib.asynccontextmanager
+  asyncio: asyncio
+  base64: base64
+  browse_query: app.services.computer_use.browse_query
+  Browser: playwright.async_api.Browser
+  BrowserContext: playwright.async_api.BrowserContext
+  Button: agents.Button
+  classify_sentiment: ai_agents.sentiment_classifying.classify_sentiment
+  ComputerTool: agents.ComputerTool
+  dataclass: dataclasses.dataclass
+  DIDTalksService: app.services.did_talks.DIDTalksService
+  Enum: enum.Enum
+  Environment: agents.Environment
+  FastAPI: fastapi.FastAPI
+  field: dataclasses.field
+  function_tool: agents.function_tool
+  get_starting_agent: ai_agents.realtime_conversation.get_starting_agent
+  Iterable: typing.Iterable
+  json: json
+  Literal: typing.Literal
+  load_dotenv: dotenv.load_dotenv
+  logging: logging
+  M: re.M
+  MaxTurnsExceeded: agents.exceptions.MaxTurnsExceeded
+  ModelSettings: agents.ModelSettings
+  Optional: typing.Optional
+  os: os
+  Page: playwright.async_api.Page
+  Path: pathlib.Path
+  Playwright: playwright.async_api.Playwright
+  re: re
+  RealtimeAgent: agents.realtime.RealtimeAgent
+  RealtimeModelSendRawMessage: agents.realtime.model_inputs.RealtimeModelSendRawMessage
+  RealtimeRunner: agents.realtime.RealtimeRunner
+  RealtimeSession: agents.realtime.RealtimeSession
+  RealtimeSessionEvent: agents.realtime.RealtimeSessionEvent
+  RealtimeUserInputMessage: agents.realtime.config.RealtimeUserInputMessage
+  Reasoning: openai.types.shared.Reasoning
+  RECOMMENDED_PROMPT_PREFIX: agents.extensions.handoff_prompt.RECOMMENDED_PROMPT_PREFIX
+  resolve_persona_image: app.services.did_talks.resolve_persona_image
+  resolve_persona_source_url: app.services.did_talks.resolve_persona_source_url
+  Runner: agents.Runner
+  search_advicehub: app.services.computer_use.search_advicehub
+  search_agent: web_search_agent.search_agent
+  settings: config.settings
+  struct: struct
+  suppress: contextlib.suppress
+  sys: sys
+  trace: agents.trace
+  TYPE_CHECKING: typing.TYPE_CHECKING
+  Union: typing.Union
+  uvicorn: uvicorn
+  WebSearchTool: agents.WebSearchTool
+  WebSocket: fastapi.WebSocket
+  WebSocketDisconnect: fastapi.WebSocketDisconnect
+
+functions:
+  __aenter__:
+    type: async
+    module: server.app.services.computer_use
+    args: [self]
+  __aexit__:
+    type: async
+    module: server.app.services.computer_use
+    args: [self, exc_type, exc_val, exc_tb]
+  __init__:
+    type: sync
+    module: server.app.main
+    args: [self]
+  _classify_sentiment:
+    type: async
+    module: server.app.main
+    args: [self, text]
+    params:
+      returns: str
+  _clear_response_buffer:
+    type: sync
+    module: server.app.main
+    args: [self, session_id]
+    params:
+      returns: None
+  _coerce_to_dict:
+    type: sync
+    module: server.app.main
+    args: [self, value]
+  _create_talk_and_notify:
+    type: async
+    module: server.app.main
+    args: [self, session_id, pcm]
+    params:
+      returns: None
+  _create_talk_from_text_and_notify:
+    type: async
+    module: server.app.main
+    args: [self, session_id, text]
+    params:
+      returns: None
+  _env_flag:
+    type: sync
+    module: server.app.services.computer_use
+    args: [name]
+    params:
+      returns: bool
+  _env_int:
+    type: sync
+    module: server.app.services.computer_use
+    args: [name]
+    params:
+      returns: int
+  _extract_assistant_text_from_response:
+    type: sync
+    module: server.app.main
+    args: [self, response]
+    params:
+      returns: str
+  _extract_text_from_any_event:
+    type: async
+    module: server.app.main
+    args: [self, session_id, event_type, event_data]
+    params:
+      returns: None
+  _extract_text_from_message_item:
+    type: sync
+    module: server.app.main
+    args: [self, item]
+    params:
+      returns: str
+  _extract_text_from_nested_item:
+    type: async
+    module: server.app.main
+    args: [self, session_id, item]
+    params:
+      returns: None
+  _extract_text_from_output_item:
+    type: async
+    module: server.app.main
+    args: [self, session_id, item]
+    params:
+      returns: None
+  _generate_buffered_video:
+    type: async
+    module: server.app.main
+    args: [self, session_id, buffer]
+    params:
+      returns: None
+  _get_browser_context_and_page:
+    type: async
+    module: server.app.services.computer_use
+    args: [self]
+    params:
+      returns: tuple
+  _get_next_response_id:
+    type: sync
+    module: server.app.main
+    args: [self, session_id]
+    params:
+      returns: str
+  _get_persona_voice_id:
+    type: sync
+    module: server.app.main
+    args: [self, persona]
+    params:
+      returns: str
+  _get_response_buffer:
+    type: sync
+    module: server.app.main
+    args: [self, session_id]
+    params:
+      returns: Optional[ResponseBuffer]
+  _handle_assistant_response_output:
+    type: async
+    module: server.app.main
+    args: [self, session_id, response]
+    params:
+      returns: None
+  _handle_buffered_audio:
+    type: async
+    module: server.app.main
+    args: [self, session_id, audio_data]
+    params:
+      returns: None
+  _handle_buffered_text:
+    type: async
+    module: server.app.main
+    args: [self, session_id, text, role]
+    params:
+      returns: None
+  _handle_raw_model_event:
+    type: async
+    module: server.app.main
+    args: [self, session_id, event_data]
+    params:
+      returns: None
+  _handle_user_message_sentiment:
+    type: async
+    module: server.app.main
+    args: [self, session_id, item]
+    params:
+      returns: None
+  _has_text_generation_available:
+    type: sync
+    module: server.app.main
+    args: [self, persona]
+    params:
+      returns: bool
+  _heuristic_sentiment:
+    type: sync
+    module: server.app.ai_agents.sentiment_classifying
+    args: [text]
+    params:
+      returns: HeuristicResult
+  _process_events:
+    type: async
+    module: server.app.main
+    args: [self, session_id]
+  _process_openai_event:
+    type: async
+    module: server.app.main
+    args: [self, session_id, event_type, event_data]
+    params:
+      returns: None
+  _resolve_persona_video:
+    type: sync
+    module: server.app.main
+    args: [self, persona, sentiment]
+    params:
+      returns: str
+  _run_agent_sentiment:
+    type: async
+    module: server.app.ai_agents.sentiment_classifying
+    args: [message]
+  _send_buffered_response_error:
+    type: async
+    module: server.app.main
+    args: [self, session_id, error]
+    params:
+      returns: None
+  _send_coordinated_response:
+    type: async
+    module: server.app.main
+    args: [self, session_id, buffer]
+    params:
+      returns: None
+  _send_filler_audio:
+    type: async
+    module: server.app.main
+    args: [self, session_id, filler_type]
+    params:
+      returns: None
+  _serialize_event:
+    type: async
+    module: server.app.main
+    args: [self, event]
+    params:
+      returns: dict
+  _service:
+    type: sync
+    module: server.app.main
+    args: [self]
+    params:
+      returns: DIDTalksService
+  _set_response_state:
+    type: sync
+    module: server.app.main
+    args: [self, session_id, state]
+    params:
+      returns: None
+  _should_use_audio_for_did:
+    type: sync
+    module: server.app.main
+    args: [self, persona]
+    params:
+      returns: bool
+  _start_response_buffer:
+    type: sync
+    module: server.app.main
+    args: [self, session_id]
+    params:
+      returns: ResponseBuffer
+  _tokenize:
+    type: sync
+    module: server.app.ai_agents.sentiment_classifying
+    args: [text]
+    params:
+      returns: Iterable[str]
+  _trigger_video_from_text:
+    type: async
+    module: server.app.main
+    args: [self, session_id, text]
+    params:
+      returns: None
+  add_text_part:
+    type: sync
+    module: server.app.main
+    args: [self, text, role]
+    params:
+      returns: None
+  browse_query:
+    type: async
+    module: server.app.services.computer_use
+    args: [query, url]
+    params:
+      returns: str
+  browser:
+    type: sync
+    module: server.app.services.computer_use
+    args: [self]
+    params:
+      returns: Browser
+  classify_sentiment:
+    type: async
+    module: server.app.ai_agents.sentiment_classifying
+    args: [message]
+    params:
+      returns: str
+  click:
+    type: async
+    module: server.app.services.computer_use
+    args: [self, x, y, button]
+    params:
+      returns: None
+  connect:
+    type: async
+    module: server.app.main
+    args: [self, websocket, session_id]
+  context:
+    type: sync
+    module: server.app.services.computer_use
+    args: [self]
+    params:
+      returns: BrowserContext
+  dimensions:
+    type: sync
+    module: server.app.services.computer_use
+    args: [self]
+    params:
+      returns: tuple
+  disconnect:
+    type: async
+    module: server.app.main
+    args: [self, session_id]
+  double_click:
+    type: async
+    module: server.app.services.computer_use
+    args: [self, x, y]
+    params:
+      returns: None
+  drag:
+    type: async
+    module: server.app.services.computer_use
+    args: [self, path]
+    params:
+      returns: None
+  environment:
+    type: sync
+    module: server.app.services.computer_use
+    args: [self]
+    params:
+      returns: Environment
+  execute_browse_query:
+    type: tool
+    module: server.app.ai_agents.realtime_conversation
+    args: [query, url]
+    params:
+      returns: str
+  execute_sentiment_classifying:
+    type: tool
+    module: server.app.ai_agents.realtime_conversation
+    args: [message]
+    params:
+      returns: str
+  execute_web_search:
+    type: tool
+    module: server.app.ai_agents.realtime_conversation
+    args: [query]
+    params:
+      returns: str
+  get_full_audio:
+    type: sync
+    module: server.app.main
+    args: [self]
+    params:
+      returns: bytes
+  get_full_text:
+    type: sync
+    module: server.app.main
+    args: [self]
+    params:
+      returns: str
+  get_starting_agent:
+    type: sync
+    module: server.app.ai_agents.realtime_conversation
+    params:
+      returns: RealtimeAgent
+  interrupt:
+    type: async
+    module: server.app.main
+    args: [self, session_id]
+    params:
+      returns: None
+  keypress:
+    type: async
+    module: server.app.services.computer_use
+    args: [self, keys]
+    params:
+      returns: None
+  lifespan:
+    type: async
+    module: server.app.main
+    args: [app]
+  main:
+    type: async
+    module: server.app.ai_agents.web_search_agent
+  move:
+    type: async
+    module: server.app.services.computer_use
+    args: [self, x, y]
+    params:
+      returns: None
+  page:
+    type: sync
+    module: server.app.services.computer_use
+    args: [self]
+    params:
+      returns: Page
+  playwright:
+    type: sync
+    module: server.app.services.computer_use
+    args: [self]
+    params:
+      returns: Playwright
+  root:
+    type: async
+    module: server.app.main
+    params:
+      returns: dict
+  screenshot:
+    type: async
+    module: server.app.services.computer_use
+    args: [self]
+    params:
+      returns: str
+  scroll:
+    type: async
+    module: server.app.services.computer_use
+    args: [self, x, y, scroll_x, scroll_y]
+    params:
+      returns: None
+  search_advicehub:
+    type: async
+    module: server.app.services.computer_use
+    args: [query]
+    params:
+      returns: str
+  search_advicehub_tool:
+    type: tool
+    module: server.app.ai_agents.realtime_conversation
+    args: [search_query]
+    params:
+      returns: str
+  send_audio:
+    type: async
+    module: server.app.main
+    args: [self, session_id, audio_bytes]
+  send_client_event:
+    type: async
+    module: server.app.main
+    args: [self, session_id, event]
+  send_persona_mood_update:
+    type: async
+    module: server.app.main
+    args: [self, session_id]
+    params:
+      returns: None
+  send_user_message:
+    type: async
+    module: server.app.main
+    args: [self, session_id, message]
+  total_audio_bytes:
+    type: sync
+    module: server.app.main
+    args: [self]
+    params:
+      returns: int
+  type:
+    type: async
+    module: server.app.services.computer_use
+    args: [self, text]
+    params:
+      returns: None
+  wait:
+    type: async
+    module: server.app.services.computer_use
+    args: [self]
+    params:
+      returns: None
+  websocket_endpoint:
+    type: async
+    module: server.app.main
+    args: [websocket, session_id]
+
+variables:
+  name:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [server.app.services.computer_use]
+  PLAYWRIGHT_USER_DATA_DIR:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [server.app.services.computer_use]
+
+files:
+  .env:
+    type: literal
+    actions: [read]
+    params:
+      path: [_ROOT_DIR]
+  .env.local:
+    type: literal
+    actions: [read]
+    params:
+      path: [_ROOT_DIR]
+  resolved_dir:
+    type: variable
+    actions: [read, write]
+    params:
+      caller: [Path.expanduser.resolve(), resolved_dir.mkdir]
+  user_data_dir:
+    type: variable
+    actions: [read]
+    params:
+      caller: [Path]
+
+networks:
+  advicehub.ai:
+    type: api
+    actions: [GET]
+    urls: [/]
+    protocols: [https]
+    ports: ["443"]
+    params:
+      caller: [main, search_advicehub]
+      links: [start_url]
